@@ -1,0 +1,853 @@
+# This is an automated backup - check out https://outlands.uorazorscripts.com/script/d45fa2f4-42d8-480f-a781-724864b61997 for latest
+# Automation by Jaseowns
+## Script: Auto Kevin Dexxer
+## Created by: kh1031#0
+#############################################
+
+#overhead "Auto Kevin Dexxer" 88
+#Running the script while in warmode will execute all defensive capabilities where relevant
+#Playing the script while not in warmode will execute all offensive and defensive capabilities where relevant
+#This is a gutted version of Auto Kevin with only dexxer capabilities
+
+##### START OF PET SERIAL SECTION #####
+#Set Pet Serial if you want it to auto all guard
+@setvar! Pet1 0x8681F
+@setvar! Pet2 0xBF894
+##### END OF PET SERIAL SECTION #####
+##### START OF MANUAL STATICS SECTION #####
+@setvar! MasterWeaponAbilitySwitch 1
+@setvar! MasterUseChivAbilitySwitch 1
+@setvar! PreventOverheadSpamTimerCD 1000
+
+@setvar! AutoDrinkWhitePotion 1
+@setvar! AutoDrinkBluePotion 1
+@setvar! AutoDrinkBlackPotion 1
+
+@setvar! AutoThrowPurplePotion 1
+@setvar! AutoExplodePotTimerCD 15000
+
+@setvar! AutoDrinkYellowPotion 1
+@setvar! YellowPotionHPDiff 50
+@setvar! AutoDrinkOrangePotion 1
+@setvar! AutoDrinkRedPotion 1
+@setvar! AutoBandageVetSupplies 1
+
+@setvar! AutoHolylight 1
+@setvar! AutoNobleSacrifice 1
+@setvar! AutoCleanseByFire 0
+@setvar! AutoCloseWounds 1
+@setvar! AutoDivineFury 1
+@setvar! AutoConsecreateWeapon 1
+@setvar! AutoEnemyOfOne 1
+
+@setvar! PetHealTimerCD 2500
+@setvar! PetGuardTimerCD 5000
+##### END OF MANUAL STATICS SECTION #####
+### START OF AUTO STATICS SECTION ###
+### START OF ATTACK RANGE ###
+@setvar! Target1AttackRange 2
+if skill "Archery" >= 50 and findtype "archery codex" backpack as codex
+    getlabel codex codexLabel
+    if "Longshot" in codexLabel
+        #overhead "Long Shot Attack Range: 14" 88
+        @setvar! Target1AttackRange 14
+    else
+        #overhead "Archery Search Range: 10" 88
+        @setvar! Target1AttackRange 10
+    endif
+elseif skill "Throwing" >= 50
+    #overhead "Throwing Attack Range: 8" 88
+    @setvar! Target1AttackRange 8
+elseif skill "Fishing" >= 50 and findtype "mariners codex" backpack as codex
+    getlabel codex codexLabel
+    if "Heave" in codexLabel
+        #overhead "Heave Attack Range: 12" 88
+        @setvar! Target1AttackRange 12
+    else
+        #overhead "Fishing Attack Range: 8" 88
+        @setvar! Target1AttackRange 8
+    endif
+elseif skill "Magery" >= 80
+    #overhead "Magery Attack Range: 12" 88
+    @setvar! Target1AttackRange 12
+endif
+### END OF ATTACK RANGE ###
+### START OF WEAPON ABILITY FLAG ###
+@setvar! UseWeaponAbility1 0
+@setvar! UseWeaponAbility2 0
+@setvar! UseWeaponAbility3 0
+@setvar! UseWeaponAbilityTimerCD 3000
+if skill "Archery" >= 50
+    @setvar! UseWeaponAbility3 1    
+elseif skill "Wrestling" >= 50 or skill "Fishing" >= 50 or skill "Arcane" >= 50
+    @setvar! UseWeaponAbility2 1
+else
+    @setvar! UseWeaponAbility1 1
+endif
+### END OF WEAPON ABILITY FLAG ###
+### START OF PET SERIAL ###
+#Default Value
+if not varexist Pet1
+    @setvar! Pet1 0x123456
+endif
+if not varexist Pet2
+    @setvar! Pet2 0x123456
+endif
+if not varexist Pet3
+    @setvar! Pet3 0x123456
+endif
+if not varexist Pet4
+    @setvar! Pet4 0x123456
+endif
+if not varexist Pet5
+    @setvar! Pet5 0x123456
+endif
+### START OF PET SERIAL ###
+### END OF AUTO STATICS SECTION ###
+##### START OF TIMER SECTION #####
+if not timerexists PreventOverheadSpamTimer
+    createtimer PreventOverheadSpamTimer
+    settimer PreventOverheadSpamTimer PreventOverheadSpamTimerCD
+endif
+if not timerexists UseWeaponAbilityTimer
+    settimer UseWeaponAbilityTimer UseWeaponAbilityTimerCD
+endif
+if not timerexists AutoExplodePotTimer
+    settimer AutoExplodePotTimer AutoExplodePotTimerCD
+endif
+if not timerexists PetHealTimer
+    settimer PetHealTimer PetHealTimerCD
+endif
+if not timerexists PetGuardTimer
+    settimer PetGuardTimer PetGuardTimerCD
+endif
+##### END OF TIMER SECTION #####
+### GUMP SECTION ###
+if not gumpexists 2016719803 and skill "Tactics" >= 80
+    say '[Codexhotbar'
+    getlabel backpack ping
+endif
+### END OF GUMP SECTION ###
+
+while not dead
+    ##### START OF BUFF SECTION #####
+    ### START OF FOOD BUFF ###
+    if not findbuff "food" and findtype "tray" backpack as food
+        dclick food
+        getlabel backpack ping
+    endif
+    ### END OF FOOD BUFF ###
+    ### START OF POTION BUFF ###
+    if AutoDrinkWhitePotion = 1 and not findbuff "Strength" and findtype "White Potion" self as tempPotion
+        dclick tempPotion
+        #getlabel backpack ping
+        wait 200
+    endif
+    if AutoDrinkBlackPotion = 1 and not findbuff "Magic Resist Potion" and findtype "Black Potion" self as tempPotion
+        dclick tempPotion
+        #getlabel backpack ping
+        wait 200
+    endif
+    if AutoDrinkBluePotion = 1 and not findbuff "Agility" and findtype "Blue Potion" self as tempPotion
+        dclick tempPotion
+        #getlabel backpack ping
+        wait 200
+    endif
+    ### END OF POTION BUFF ###
+    ##### END OF BUFF SECTION #####
+    ##### START OF WELLNESS SECTION #####
+    ### START OF RED POUCH ###
+    if paralyzed
+        overhead '[Paralyzed]' 26
+        if findtype "pouch" self
+            say '[pouch'
+            getlabel backpack ping
+        else
+            overhead "No Pouch" 26
+        endif
+    endif
+    ### END OF RED POUCH ###
+    ### START OF BANDAGE/VET SUPPLIES ###
+    if AutoBandageVetSupplies = 1 and skill "Healing" > 0 and skill "Veterinary" = 0 and hp < maxhp and not bandaging
+        hotkey 'Bandage Self'
+        getlabel backpack ping
+    elseif AutoBandageVetSupplies = 1 and skill "Veterinary" > 0 and hp < maxhp and not bandaging
+        say "[vetsupplies"
+        getlabel backpack ping   
+        settimer PetHealTimer 0
+        if insysmsg "You must wait"
+            settimer PetHealTimer 0
+        elseif insysmsg "You or your nearby followers do not require healing"
+            settimer PetHealTimer 0
+        elseif insysmsg "You do not have any veterinary supplies in your backpack"
+            overhead "No Vet Supplies" 26
+        endif
+    elseif AutoBandageVetSupplies = 1 and skill "Veterinary" >= 50 and not bandaging and timer PetHealTimer >= PetHealTimerCD
+        say "[vetsupplies"
+        getlabel backpack ping   
+        settimer PetHealTimer 0
+        if insysmsg "You must wait"
+            settimer PetHealTimer 0
+        elseif insysmsg "You or your nearby followers do not require healing"
+            settimer PetHealTimer 0
+        elseif insysmsg "You do not have any veterinary supplies in your backpack"
+            overhead "No Vet Supplies" 26
+        endif
+    endif
+    ### START OF BANDAGE/VET SUPPLIES ###    
+    ### START OF ORANGE POTION ###
+    while poisoned
+        if AutoDrinkOrangePotion = 1 and findtype "Orange Potion" self as tempPotion
+            dclick tempPotion
+            getlabel backpack ping
+        endif
+    endwhile
+    ### END OF ORANGE POTION ###
+    ### START OF YELLOW POTION ###
+    if AutoDrinkYellowPotion = 1 and YellowPotionHPDiff <= diffhits and findtype "Yellow Potion" self as tempPotion
+        getlabel tempPotion tempLabel
+        if "next usable" in tempLabel
+            #overhead "Heal Potion Cooldown" 26
+        else
+            dclick tempPotion
+            getlabel backpack ping
+        endif
+    endif
+    ### END OF YELLOW POTION ###
+    ### START OF CHIV ###
+    if skill "Chivalry" > 0 and MasterUseChivAbilitySwitch = 1
+        if not gumpexists 1387930325 and skill "Chivalry" >= 0
+            say "[ChivalryHotbar"
+            getlabel backpack ping
+        endif
+        @setvar! ChivSymbols 0
+        if gumpexists 1387930325
+            if ingump "12/" 1387930325
+                @setvar! ChivSymbols 12
+            elseif ingump "13/" 1387930325
+                @setvar! ChivSymbols 13
+            elseif ingump "14/" 1387930325
+                @setvar! ChivSymbols 14
+            elseif ingump "15/" 1387930325
+                @setvar! ChivSymbols 15
+            elseif ingump "16/" 1387930325
+                @setvar! ChivSymbols 16
+            elseif ingump "17/" 1387930325
+                @setvar! ChivSymbols 17
+            elseif ingump "18/" 1387930325
+                @setvar! ChivSymbols 18
+            elseif ingump "19/" 1387930325
+                @setvar! ChivSymbols 19
+            elseif ingump "20/" 1387930325
+                @setvar! ChivSymbols 20
+            elseif ingump "21/" 1387930325
+                @setvar! ChivSymbols 21
+            elseif ingump "11/" 1387930325
+                @setvar! ChivSymbols 11
+            elseif ingump "10/" 1387930325
+                @setvar! ChivSymbols 10
+            elseif ingump "9/" 1387930325
+                @setvar! ChivSymbols 9
+            elseif ingump "8/" 1387930325
+                @setvar! ChivSymbols 8
+            elseif ingump "7/" 1387930325
+                @setvar! ChivSymbols 7
+            elseif ingump "6/" 1387930325
+                @setvar! ChivSymbols 6
+            elseif ingump "5/" 1387930325
+                @setvar! ChivSymbols 5
+            elseif ingump "4/" 1387930325
+                @setvar! ChivSymbols 4
+            elseif ingump "3/" 1387930325
+                @setvar! ChivSymbols 3
+            elseif ingump "2/" 1387930325
+                @setvar! ChivSymbols 2
+            elseif ingump "1/" 1387930325
+                @setvar! ChivSymbols 1
+            elseif ingump "0/" 1387930325
+                @setvar! ChivSymbols 0
+            endif
+        endif
+        if skill "Chivalry" >= 95 and AutoHolylight = 1 and hp <= 25 and 5 <= ChivSymbols
+        #Holy Light
+            say "[HolyLight"
+            getlabel backpack ping
+            if gumpexists 1387930325
+                if ingump "12/" 1387930325
+                    @setvar! ChivSymbols 12
+                elseif ingump "13/" 1387930325
+                    @setvar! ChivSymbols 13
+                elseif ingump "14/" 1387930325
+                    @setvar! ChivSymbols 14
+                elseif ingump "15/" 1387930325
+                    @setvar! ChivSymbols 15
+                elseif ingump "16/" 1387930325
+                    @setvar! ChivSymbols 16
+                elseif ingump "17/" 1387930325
+                    @setvar! ChivSymbols 17
+                elseif ingump "18/" 1387930325
+                    @setvar! ChivSymbols 18
+                elseif ingump "19/" 1387930325
+                    @setvar! ChivSymbols 19
+                elseif ingump "20/" 1387930325
+                    @setvar! ChivSymbols 20
+                elseif ingump "21/" 1387930325
+                    @setvar! ChivSymbols 21
+                elseif ingump "11/" 1387930325
+                    @setvar! ChivSymbols 11
+                elseif ingump "10/" 1387930325
+                    @setvar! ChivSymbols 10
+                elseif ingump "9/" 1387930325
+                    @setvar! ChivSymbols 9
+                elseif ingump "8/" 1387930325
+                    @setvar! ChivSymbols 8
+                elseif ingump "7/" 1387930325
+                    @setvar! ChivSymbols 7
+                elseif ingump "6/" 1387930325
+                    @setvar! ChivSymbols 6
+                elseif ingump "5/" 1387930325
+                    @setvar! ChivSymbols 5
+                elseif ingump "4/" 1387930325
+                    @setvar! ChivSymbols 4
+                elseif ingump "3/" 1387930325
+                    @setvar! ChivSymbols 3
+                elseif ingump "2/" 1387930325
+                    @setvar! ChivSymbols 2
+                elseif ingump "1/" 1387930325
+                    @setvar! ChivSymbols 1
+                elseif ingump "0/" 1387930325
+                    @setvar! ChivSymbols 0
+                endif
+            endif           
+        endif
+        if skill "Chivalry" >= 80 and AutoNobleSacrifice = 1 and hp <= 40 and 4 <= ChivSymbols
+        #Noble Sacrifice
+            say "[NobleSacrifice"
+            wft 500
+            if targetexists
+                hotkey "Target Self"
+                getlabel backpack ping
+            endif
+            if gumpexists 1387930325
+                if ingump "12/" 1387930325
+                    @setvar! ChivSymbols 12
+                elseif ingump "13/" 1387930325
+                    @setvar! ChivSymbols 13
+                elseif ingump "14/" 1387930325
+                    @setvar! ChivSymbols 14
+                elseif ingump "15/" 1387930325
+                    @setvar! ChivSymbols 15
+                elseif ingump "16/" 1387930325
+                    @setvar! ChivSymbols 16
+                elseif ingump "17/" 1387930325
+                    @setvar! ChivSymbols 17
+                elseif ingump "18/" 1387930325
+                    @setvar! ChivSymbols 18
+                elseif ingump "19/" 1387930325
+                    @setvar! ChivSymbols 19
+                elseif ingump "20/" 1387930325
+                    @setvar! ChivSymbols 20
+                elseif ingump "21/" 1387930325
+                    @setvar! ChivSymbols 21
+                elseif ingump "11/" 1387930325
+                    @setvar! ChivSymbols 11
+                elseif ingump "10/" 1387930325
+                    @setvar! ChivSymbols 10
+                elseif ingump "9/" 1387930325
+                    @setvar! ChivSymbols 9
+                elseif ingump "8/" 1387930325
+                    @setvar! ChivSymbols 8
+                elseif ingump "7/" 1387930325
+                    @setvar! ChivSymbols 7
+                elseif ingump "6/" 1387930325
+                    @setvar! ChivSymbols 6
+                elseif ingump "5/" 1387930325
+                    @setvar! ChivSymbols 5
+                elseif ingump "4/" 1387930325
+                    @setvar! ChivSymbols 4
+                elseif ingump "3/" 1387930325
+                    @setvar! ChivSymbols 3
+                elseif ingump "2/" 1387930325
+                    @setvar! ChivSymbols 2
+                elseif ingump "1/" 1387930325
+                    @setvar! ChivSymbols 1
+                elseif ingump "0/" 1387930325
+                    @setvar! ChivSymbols 0
+                endif
+            endif
+        endif
+        if skill "Chivalry" >= 70 and AutoCloseWounds = 1 and not findbuff "Close Wounds" and findbuff "bleed" and 3 <= ChivSymbols
+        #Close Wounds
+            say "[CloseWounds"
+            getlabel backpack ping
+            if gumpexists 1387930325
+                if ingump "12/" 1387930325
+                    @setvar! ChivSymbols 12
+                elseif ingump "13/" 1387930325
+                    @setvar! ChivSymbols 13
+                elseif ingump "14/" 1387930325
+                    @setvar! ChivSymbols 14
+                elseif ingump "15/" 1387930325
+                    @setvar! ChivSymbols 15
+                elseif ingump "16/" 1387930325
+                    @setvar! ChivSymbols 16
+                elseif ingump "17/" 1387930325
+                    @setvar! ChivSymbols 17
+                elseif ingump "18/" 1387930325
+                    @setvar! ChivSymbols 18
+                elseif ingump "19/" 1387930325
+                    @setvar! ChivSymbols 19
+                elseif ingump "20/" 1387930325
+                    @setvar! ChivSymbols 20
+                elseif ingump "21/" 1387930325
+                    @setvar! ChivSymbols 21
+                elseif ingump "11/" 1387930325
+                    @setvar! ChivSymbols 11
+                elseif ingump "10/" 1387930325
+                    @setvar! ChivSymbols 10
+                elseif ingump "9/" 1387930325
+                    @setvar! ChivSymbols 9
+                elseif ingump "8/" 1387930325
+                    @setvar! ChivSymbols 8
+                elseif ingump "7/" 1387930325
+                    @setvar! ChivSymbols 7
+                elseif ingump "6/" 1387930325
+                    @setvar! ChivSymbols 6
+                elseif ingump "5/" 1387930325
+                    @setvar! ChivSymbols 5
+                elseif ingump "4/" 1387930325
+                    @setvar! ChivSymbols 4
+                elseif ingump "3/" 1387930325
+                    @setvar! ChivSymbols 3
+                elseif ingump "2/" 1387930325
+                    @setvar! ChivSymbols 2
+                elseif ingump "1/" 1387930325
+                    @setvar! ChivSymbols 1
+                elseif ingump "0/" 1387930325
+                    @setvar! ChivSymbols 0
+                endif
+            endif
+        endif
+        if skill "Chivalry" >= 70 and AutoCloseWounds = 1 and not findbuff "Close Wounds" and findbuff "disease" and 3 <= ChivSymbols
+        #Close Wounds
+            say "[CloseWounds"
+            getlabel backpack ping
+            if gumpexists 1387930325
+                if ingump "12/" 1387930325
+                    @setvar! ChivSymbols 12
+                elseif ingump "13/" 1387930325
+                    @setvar! ChivSymbols 13
+                elseif ingump "14/" 1387930325
+                    @setvar! ChivSymbols 14
+                elseif ingump "15/" 1387930325
+                    @setvar! ChivSymbols 15
+                elseif ingump "16/" 1387930325
+                    @setvar! ChivSymbols 16
+                elseif ingump "17/" 1387930325
+                    @setvar! ChivSymbols 17
+                elseif ingump "18/" 1387930325
+                    @setvar! ChivSymbols 18
+                elseif ingump "19/" 1387930325
+                    @setvar! ChivSymbols 19
+                elseif ingump "20/" 1387930325
+                    @setvar! ChivSymbols 20
+                elseif ingump "21/" 1387930325
+                    @setvar! ChivSymbols 21
+                elseif ingump "11/" 1387930325
+                    @setvar! ChivSymbols 11
+                elseif ingump "10/" 1387930325
+                    @setvar! ChivSymbols 10
+                elseif ingump "9/" 1387930325
+                    @setvar! ChivSymbols 9
+                elseif ingump "8/" 1387930325
+                    @setvar! ChivSymbols 8
+                elseif ingump "7/" 1387930325
+                    @setvar! ChivSymbols 7
+                elseif ingump "6/" 1387930325
+                    @setvar! ChivSymbols 6
+                elseif ingump "5/" 1387930325
+                    @setvar! ChivSymbols 5
+                elseif ingump "4/" 1387930325
+                    @setvar! ChivSymbols 4
+                elseif ingump "3/" 1387930325
+                    @setvar! ChivSymbols 3
+                elseif ingump "2/" 1387930325
+                    @setvar! ChivSymbols 2
+                elseif ingump "1/" 1387930325
+                    @setvar! ChivSymbols 1
+                elseif ingump "0/" 1387930325
+                    @setvar! ChivSymbols 0
+                endif
+            endif
+        endif
+        if skill "Chivalry" >= 60 and poisoned and AutoCleanseByFire = 1 and not findbuff "Cleanse By Fire" and 2 <= ChivSymbols
+        #Cleanse by Fire
+            say "[CleanseByFire"
+            getlabel backpack ping
+            if gumpexists 1387930325
+                if ingump "12/" 1387930325
+                    @setvar! ChivSymbols 12
+                elseif ingump "13/" 1387930325
+                    @setvar! ChivSymbols 13
+                elseif ingump "14/" 1387930325
+                    @setvar! ChivSymbols 14
+                elseif ingump "15/" 1387930325
+                    @setvar! ChivSymbols 15
+                elseif ingump "16/" 1387930325
+                    @setvar! ChivSymbols 16
+                elseif ingump "17/" 1387930325
+                    @setvar! ChivSymbols 17
+                elseif ingump "18/" 1387930325
+                    @setvar! ChivSymbols 18
+                elseif ingump "19/" 1387930325
+                    @setvar! ChivSymbols 19
+                elseif ingump "20/" 1387930325
+                    @setvar! ChivSymbols 20
+                elseif ingump "21/" 1387930325
+                    @setvar! ChivSymbols 21
+                elseif ingump "11/" 1387930325
+                    @setvar! ChivSymbols 11
+                elseif ingump "10/" 1387930325
+                    @setvar! ChivSymbols 10
+                elseif ingump "9/" 1387930325
+                    @setvar! ChivSymbols 9
+                elseif ingump "8/" 1387930325
+                    @setvar! ChivSymbols 8
+                elseif ingump "7/" 1387930325
+                    @setvar! ChivSymbols 7
+                elseif ingump "6/" 1387930325
+                    @setvar! ChivSymbols 6
+                elseif ingump "5/" 1387930325
+                    @setvar! ChivSymbols 5
+                elseif ingump "4/" 1387930325
+                    @setvar! ChivSymbols 4
+                elseif ingump "3/" 1387930325
+                    @setvar! ChivSymbols 3
+                elseif ingump "2/" 1387930325
+                    @setvar! ChivSymbols 2
+                elseif ingump "1/" 1387930325
+                    @setvar! ChivSymbols 1
+                elseif ingump "0/" 1387930325
+                    @setvar! ChivSymbols 0
+                endif
+            endif
+        endif
+        if skill "Chivalry" >= 85 and AutoDivineFury = 1 and not findbuff "Divine Fury" and 4 <= ChivSymbols
+        #Divine Fury
+            say "[DivineFury"
+            getlabel backpack ping
+            if gumpexists 1387930325
+                if ingump "12/" 1387930325
+                    @setvar! ChivSymbols 12
+                elseif ingump "13/" 1387930325
+                    @setvar! ChivSymbols 13
+                elseif ingump "14/" 1387930325
+                    @setvar! ChivSymbols 14
+                elseif ingump "15/" 1387930325
+                    @setvar! ChivSymbols 15
+                elseif ingump "16/" 1387930325
+                    @setvar! ChivSymbols 16
+                elseif ingump "17/" 1387930325
+                    @setvar! ChivSymbols 17
+                elseif ingump "18/" 1387930325
+                    @setvar! ChivSymbols 18
+                elseif ingump "19/" 1387930325
+                    @setvar! ChivSymbols 19
+                elseif ingump "20/" 1387930325
+                    @setvar! ChivSymbols 20
+                elseif ingump "21/" 1387930325
+                    @setvar! ChivSymbols 21
+                elseif ingump "11/" 1387930325
+                    @setvar! ChivSymbols 11
+                elseif ingump "10/" 1387930325
+                    @setvar! ChivSymbols 10
+                elseif ingump "9/" 1387930325
+                    @setvar! ChivSymbols 9
+                elseif ingump "8/" 1387930325
+                    @setvar! ChivSymbols 8
+                elseif ingump "7/" 1387930325
+                    @setvar! ChivSymbols 7
+                elseif ingump "6/" 1387930325
+                    @setvar! ChivSymbols 6
+                elseif ingump "5/" 1387930325
+                    @setvar! ChivSymbols 5
+                elseif ingump "4/" 1387930325
+                    @setvar! ChivSymbols 4
+                elseif ingump "3/" 1387930325
+                    @setvar! ChivSymbols 3
+                elseif ingump "2/" 1387930325
+                    @setvar! ChivSymbols 2
+                elseif ingump "1/" 1387930325
+                    @setvar! ChivSymbols 1
+                elseif ingump "0/" 1387930325
+                    @setvar! ChivSymbols 0
+                endif
+            endif
+        endif
+        if skill "Chivalry" >= 75 and AutoEnemyOfOne = 1 and not findbuff "Enemy of One" and 8 <= ChivSymbols
+        #Enemy of One
+            say "[EnemyOfOne"
+            getlabel backpack ping
+            if gumpexists 1387930325
+                if ingump "12/" 1387930325
+                    @setvar! ChivSymbols 12
+                elseif ingump "13/" 1387930325
+                    @setvar! ChivSymbols 13
+                elseif ingump "14/" 1387930325
+                    @setvar! ChivSymbols 14
+                elseif ingump "15/" 1387930325
+                    @setvar! ChivSymbols 15
+                elseif ingump "16/" 1387930325
+                    @setvar! ChivSymbols 16
+                elseif ingump "17/" 1387930325
+                    @setvar! ChivSymbols 17
+                elseif ingump "18/" 1387930325
+                    @setvar! ChivSymbols 18
+                elseif ingump "19/" 1387930325
+                    @setvar! ChivSymbols 19
+                elseif ingump "20/" 1387930325
+                    @setvar! ChivSymbols 20
+                elseif ingump "21/" 1387930325
+                    @setvar! ChivSymbols 21
+                elseif ingump "11/" 1387930325
+                    @setvar! ChivSymbols 11
+                elseif ingump "10/" 1387930325
+                    @setvar! ChivSymbols 10
+                elseif ingump "9/" 1387930325
+                    @setvar! ChivSymbols 9
+                elseif ingump "8/" 1387930325
+                    @setvar! ChivSymbols 8
+                elseif ingump "7/" 1387930325
+                    @setvar! ChivSymbols 7
+                elseif ingump "6/" 1387930325
+                    @setvar! ChivSymbols 6
+                elseif ingump "5/" 1387930325
+                    @setvar! ChivSymbols 5
+                elseif ingump "4/" 1387930325
+                    @setvar! ChivSymbols 4
+                elseif ingump "3/" 1387930325
+                    @setvar! ChivSymbols 3
+                elseif ingump "2/" 1387930325
+                    @setvar! ChivSymbols 2
+                elseif ingump "1/" 1387930325
+                    @setvar! ChivSymbols 1
+                elseif ingump "0/" 1387930325
+                    @setvar! ChivSymbols 0
+                endif
+            endif
+        endif
+        if skill "Chivalry" >= 65 and AutoConsecreateWeapon = 1 and not findbuff "Consecrate Weapon" and 7 <= ChivSymbols
+        #Consecrate Weapon
+            say "[ConsecrateWeapon"
+            getlabel backpack ping
+            if gumpexists 1387930325
+                if ingump "12/" 1387930325
+                    @setvar! ChivSymbols 12
+                elseif ingump "13/" 1387930325
+                    @setvar! ChivSymbols 13
+                elseif ingump "14/" 1387930325
+                    @setvar! ChivSymbols 14
+                elseif ingump "15/" 1387930325
+                    @setvar! ChivSymbols 15
+                elseif ingump "16/" 1387930325
+                    @setvar! ChivSymbols 16
+                elseif ingump "17/" 1387930325
+                    @setvar! ChivSymbols 17
+                elseif ingump "18/" 1387930325
+                    @setvar! ChivSymbols 18
+                elseif ingump "19/" 1387930325
+                    @setvar! ChivSymbols 19
+                elseif ingump "20/" 1387930325
+                    @setvar! ChivSymbols 20
+                elseif ingump "21/" 1387930325
+                    @setvar! ChivSymbols 21
+                elseif ingump "11/" 1387930325
+                    @setvar! ChivSymbols 11
+                elseif ingump "10/" 1387930325
+                    @setvar! ChivSymbols 10
+                elseif ingump "9/" 1387930325
+                    @setvar! ChivSymbols 9
+                elseif ingump "8/" 1387930325
+                    @setvar! ChivSymbols 8
+                elseif ingump "7/" 1387930325
+                    @setvar! ChivSymbols 7
+                elseif ingump "6/" 1387930325
+                    @setvar! ChivSymbols 6
+                elseif ingump "5/" 1387930325
+                    @setvar! ChivSymbols 5
+                elseif ingump "4/" 1387930325
+                    @setvar! ChivSymbols 4
+                elseif ingump "3/" 1387930325
+                    @setvar! ChivSymbols 3
+                elseif ingump "2/" 1387930325
+                    @setvar! ChivSymbols 2
+                elseif ingump "1/" 1387930325
+                    @setvar! ChivSymbols 1
+                elseif ingump "0/" 1387930325
+                    @setvar! ChivSymbols 0
+                endif
+            endif
+        endif
+    endif
+    ### END OF CHIV ###
+    ### START OF RED POTION ###
+    if AutoDrinkRedPotion = 1 and 11 <= diffstam and findtype "Red Potion" self as tempPotion
+        dclick tempPotion
+        getlabel backpack ping
+    endif
+    ### END OF RED POTION ###
+    ##### END OF WELLNESS SECTION #####
+    ### START OF WEAPON ABILITY SECTION ###
+    if skill "Tactics" >= 80 and MasterWeaponAbilitySwitch = 1
+        if UseWeaponAbility1 = 1 and timer UseWeaponAbilityTimer >= UseWeaponAbilityTimerCD
+            say "[WeaponAbility1"
+            getlabel backpack ping 
+            if insysmsg "You cannot perform that ability yet."
+                settimer UseWeaponAbilityTimer 0
+            elseif insysmsg "You have not yet unlocked that weapon ability."
+                @setvar! UseWeaponAbility1 0
+            else
+                settimer UseWeaponAbilityTimer 0 
+            endif
+        endif
+        if UseWeaponAbility2 = 1 and timer UseWeaponAbilityTimer >= UseWeaponAbilityTimerCD
+            say "[WeaponAbility2"
+            getlabel backpack ping
+            if insysmsg "You cannot perform that ability yet."
+                settimer UseWeaponAbilityTimer 0
+            elseif insysmsg "You have not yet unlocked that weapon ability."
+                @setvar! UseWeaponAbility2 0
+            else
+                settimer UseWeaponAbilityTimer 0
+            endif
+        endif
+        if UseWeaponAbility3 = 1 and timer UseWeaponAbilityTimer >= UseWeaponAbilityTimerCD
+            say "[WeaponAbility3"
+            getlabel backpack ping 
+            if insysmsg "You cannot perform that ability yet."
+                settimer UseWeaponAbilityTimer 0
+            elseif insysmsg "You have not yet unlocked that weapon ability."
+                @setvar! UseWeaponAbility3 0
+            else
+                settimer UseWeaponAbilityTimer 0 
+            endif
+        endif
+    endif
+    ### END OF WEAPON ABILITY SECTION ###
+    ##### START OF PET GUARD SECTION #####
+    if not warmode and skill "Animal Taming" > 0
+        if timer PetGuardTimer >= PetGuardTimerCD
+            menu Pet1 3
+            getlabel backpack ping
+            menu Pet2 3
+            getlabel backpack ping
+            menu Pet3 3
+            getlabel backpack ping
+            menu Pet4 3
+            getlabel backpack ping
+            menu Pet5 3
+            getlabel backpack ping
+            settimer PetGuardTimer 0
+        endif
+    endif
+    ##### END OF PET GUARD SECTION #####
+    ##### START OF COMBAT SECTION #####
+    ### START OF ACQUIRING AND ATTACKING PRIMARY TARGET ###
+    @setvar! Target1 0
+    @setvar! AttackTarget 0
+    if not warmode
+        if findtype 'a rift daemon|a lesser rift daemon|an astral projection|a rift cultist|a rift warrior|a rift footman|Abyssal Daemon|Storm Daemon|Astral Daemon' ground -1 -1 Target1AttackRange as omniTarget
+            if timer PreventOverheadSpamTimer >= PreventOverheadSpamTimerCD
+                overhead "Ï “““ Ï" 80 omniTarget
+                settimer PreventOverheadSpamTimer 0
+            endif
+            @setvar! Target1 omniTarget
+            @setvar! AttackTarget omniTarget
+            attack AttackTarget
+        else
+            hotkey "Target Closest Non-Friendly Monster"
+            getlabel backpack ping
+            if not insysmsg "No one matching"
+                @setvar! ClosestTarget lasttarget
+                if find ClosestTarget ground -1 -1 Target1AttackRange as tempTarget
+                    getlabel tempTarget tempLabel
+                    if "(summoned" in tempLabel or "(bonded" in tempLabel or "(tame" in tempLabel
+                        overhead "Ï Player Pet Ï" 56 ClosestTarget
+                    else
+                        if timer PreventOverheadSpamTimer >= PreventOverheadSpamTimerCD
+                            overhead "Ï “““ Ï" 80 ClosestTarget
+                            settimer PreventOverheadSpamTimer 0
+                        endif
+                        @setvar! Target1 ClosestTarget
+                        @setvar! AttackTarget ClosestTarget
+                        attack AttackTarget
+                    endif
+                elseif find ClosestTarget ground -1 -1 12 as tempTarget
+                    getlabel tempTarget tempLabel
+                    if "(summoned" in tempLabel or "(bonded" in tempLabel or "(tame" in tempLabel
+                        overhead "Ï Player Pet Ï" 56 ClosestTarget
+                    else
+                        if timer PreventOverheadSpamTimer >= PreventOverheadSpamTimerCD
+                            overhead "Ï “““ Ï" 56 ClosestTarget
+                            settimer PreventOverheadSpamTimer 0
+                        endif
+                        @setvar! Target1 ClosestTarget
+                    endif
+                endif
+            else
+                @setvar! Target1 0
+                @setvar! AttackTarget 0
+            endif
+        endif
+        if Target1 = 0
+            if timer PreventOverheadSpamTimer >= PreventOverheadSpamTimerCD
+                overhead "Searching" 46
+                settimer PreventOverheadSpamTimer 0
+            endif
+        endif
+    elseif warmode
+        #Do Nothing
+    else
+        overhead "DEBUG LOGIC 0"
+    endif
+    ### END OF ACQUIRING AND ATTACKING PRIMARY TARGET ###
+    ### START OF PURPLE POTION ###
+    if not warmode and skill "Alchemy" >= 80 and AutoThrowPurplePotion = 1 and timer AutoExplodePotTimer >= AutoExplodePotTimerCD and findtype "Purple Potion" self as tempPotion and AttackTarget != 0
+        dclick tempPotion
+        getlabel backpack ping
+        if findtype "Purple Potion" self as tempPurplePotion
+            getlabel tempPurplePotion tempPurplePotionLabel
+            if "next" in tempPurplePotionLabel
+                if "12 seconds" in tempPurplePotionLabel
+                    @setvar! AutoExplodePotTimerCD 12000
+                elseif "13 seconds" in tempPurplePotionLabel
+                    @setvar! AutoExplodePotTimerCD 13000
+                elseif "14 seconds" in tempPurplePotionLabel
+                    @setvar! AutoExplodePotTimerCD 14000
+                elseif "15 seconds" in tempPurplePotionLabel
+                    @setvar! AutoExplodePotTimerCD 15000
+                endif
+                settimer AutoExplodePotTimer 0
+            endif
+        endif
+        wft 500
+        if targetexists
+            target AttackTarget
+            getlabel backpack ping
+        endif
+    endif
+    ### END OF PURPLE POTION ###
+endwhile
+
+while dead
+    if timer PreventOverheadSpamTimer >= PreventOverheadSpamTimerCD
+        overhead "Auto Kevin Dexxer Still Active" 56
+        settimer PreventOverheadSpamTimer 0
+    endif
+    if gumpexists 2957810225
+        gumpresponse 1 2957810225
+        overhead "Resurrected" 80
+    endif
+endwhile
+
+replay

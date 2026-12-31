@@ -4,40 +4,281 @@
 ## Created by: barryroser#0
 #############################################
 
+
+# Last Updated: December 29, 2026
 # Bapeths Ship Repair
 #
-# Script will loop into 'Master Background' if you have it in your script library
+# Auto repairs ship components: Guns > Sails > Hull
+# Manually select any component using the repair gump
+# Auto crew healing, self healing, heal and cure potions
+# Allows one successful repair during Fray before exiting
+# Automatically returns to Master Background
 #
-# This script will immedeatly start to repair and open the repair gump for manual selection
-# The priority of auto repair is Guns > Sails > Hull
-# If the repair is already underway and you want to change what ship part is being repaired select it in the gump
+# IMPORTANT:
+# Your Master Background script MUST be named "Master Background"
 #
-# Script starts here
-if findtype "ship repair kit"
-    gumpclose 1271619955
-    clearsysmsg 
-    say "[Repair" 45
-    waitforgump 1271619955 500
-    gumpresponse 4
-    getlabel backpack ping
-else
-    overhead "I am out of repair kits..." 38
-endif
-if insysmsg "guns"
-    gumpresponse 3
-    getlabel backpack ping
-endif
-if insysmsg "sails"
-    gumpresponse 2
-    getlabel backpack ping
-endif
-if insysmsg "hull"
-    overhead "Ship is in good order!" 68
+# SUGGESTED:
+# Bapeths Ship Cooldowns XML file
+# https://outlands.uorazorscripts.com/script/f1e41e2d-411e-461e-9fd0-c4fc2dc234b1
+# Fray and PvP cooldowns must be configured for their respective features.
 
+# ********************************************************************************
+# SCRIPT SETTINGS
+# ********************************************************************************
+
+# ********************************************************************************
+# Maximum Self Heal
+# 0 = Off | 1 = On
+@setvar! "MaxSelfHeal" 0
+# ********************************************************************************
+
+# RESET REPAIR STATE
+unsetvar shiprepairstarted
+unsetvar gunsfull
+unsetvar sailsfull
+unsetvar hullfull
+unsetvar checkrepair
+unsetvar repairpart
+unsetvar repairverify
+unsetvar repairrequest
+unsetvar repairexit
+if timerexists shipverifytimer
+    removetimer shipverifytimer
 endif
-if insysmsg "repaired again"
-    overhead "Yar, we cant repair in combat..." 38
+createtimer shipverifytimer
+setvar! gunsfull 0
+setvar! sailsfull 0
+setvar! hullfull 0
+setvar! repairexit 0
+setvar! repairverify 0
+setvar! repairrequest 0
+clearsysmsg
+while repairexit = 0
+    # SHIP REPAIR
+    if findtype "ship repair kit" backpack as repairkit
+        if not varexist shiprepairstarted
+            setvar! shiprepairstarted 1
+            overhead "Repairing ship..." 68
+            setvar! repairpart 4
+            setvar! repairrequest 1
+        # COMBAT INTERRUPTION
+        elseif insysmsg "repaired again"
+            clearsysmsg
+            overhead "Yar, we cant repair in combat..." 38
+            setvar! repairexit 1
+        # SUCCESSFUL REPAIR MESSAGES
+        # During Fray, exit after one successful repair.
+        elseif insysmsg "Guns repaired"
+            clearsysmsg
+            settimer shipverifytimer 0
+            setvar! gunsfull 0
+            if cooldown "Fray"
+                setvar! repairexit 1
+            else
+                setvar! repairverify 1
+                setvar! repairpart 4
+                setvar! repairrequest 1
+            endif
+        elseif insysmsg "Sails repaired"
+            clearsysmsg
+            settimer shipverifytimer 0
+            setvar! sailsfull 0
+            if cooldown "Fray"
+                setvar! repairexit 1
+            else
+                setvar! repairverify 1
+                setvar! repairpart 3
+                setvar! repairrequest 1
+            endif
+        elseif insysmsg "Hull repaired"
+            clearsysmsg
+            settimer shipverifytimer 0
+            setvar! hullfull 0
+            if cooldown "Fray"
+                setvar! repairexit 1
+            else
+                setvar! repairverify 1
+                setvar! repairpart 2
+                setvar! repairrequest 1
+            endif
+        # FULL REPAIR CONFIRMATIONS
+        elseif insysmsg "guns are already at full repair"
+            clearsysmsg
+            settimer shipverifytimer 0
+            setvar! gunsfull 1
+            setvar! checkrepair 1
+        elseif insysmsg "sails are already at full repair"
+            clearsysmsg
+            settimer shipverifytimer 0
+            setvar! sailsfull 1
+            setvar! checkrepair 1
+        elseif insysmsg "hull is already at full repair"
+            clearsysmsg
+            settimer shipverifytimer 0
+            setvar! hullfull 1
+            setvar! checkrepair 1
+        endif
+        # INDEPENDENT COMPONENT VERIFICATION
+        # 50ms transition delay prevents timing conflicts.
+        if repairexit = 0 and varexist checkrepair
+            unsetvar checkrepair
+            setvar! repairrequest 0
+            if gunsfull = 1 and sailsfull = 1 and hullfull = 1
+                setvar! repairverify 0
+                overhead "Ship is in good order!" 68
+                setvar! repairexit 1
+            elseif gunsfull = 0
+                setvar! repairverify 1
+                setvar! repairpart 4
+                wait 50
+                setvar! repairrequest 1
+            elseif sailsfull = 0
+                setvar! repairverify 1
+                setvar! repairpart 3
+                wait 50
+                setvar! repairrequest 1
+            elseif hullfull = 0
+                setvar! repairverify 1
+                setvar! repairpart 2
+                wait 50
+                setvar! repairrequest 1
+            endif
+        endif
+        # SYSTEM MESSAGE DRIVEN REPAIR ACTION
+        if repairexit = 0 and repairrequest = 1
+            dclick repairkit
+            wait ping
+            waitforgump 1271619955 500
+            wait ping
+            if repairpart = 4
+                gumpresponse 4 1271619955
+            elseif repairpart = 3
+                gumpresponse 3 1271619955
+            elseif repairpart = 2
+                gumpresponse 2 1271619955
+            endif
+            wait ping
+            setvar! repairrequest 0
+            settimer shipverifytimer 0
+        endif
+        # KEEP REPAIR GUMP OPEN FOR MANUAL INPUT
+        if repairexit = 0
+            if not gumpexists 1271619955
+                dclick repairkit
+                wait ping
+                waitforgump 1271619955 500
+                wait ping
+            endif
+        endif
+        # RESUME HEALING DURING ACTIVE REPAIR
+        if repairverify = 1
+            if repairrequest = 0
+                if timer shipverifytimer >= 1000
+                    setvar! repairverify 0
+                endif
+            endif
+        endif
+    # OUT OF REPAIR KITS
+    else
+        overhead "I am out of repair kits..." 38
+        setvar! repairexit 1
+    endif
+    # SKIP HEALING DURING VERIFICATION
+    # OR WHILE A REPAIR REQUEST IS PENDING
+    if repairexit = 0 and repairverify = 0 and repairrequest = 0
+        # MAXIMUM SELF HEAL
+        if "MaxSelfHeal" = 1
+            if skill "Healing" >= 20
+                if hp = maxhp
+                    //donothing
+                elseif not bandaging and findtype 3617 backpack
+                    hotkey "Bandage Self"
+                    wait ping
+                endif
+            endif
+        endif
+        # PVP SELF HEAL
+        if cooldown "PvP"
+            if skill "Healing" >= 20
+                if hp = maxhp
+                    //donothing
+                elseif not bandaging and findtype 3617 backpack
+                    hotkey "Bandage Self"
+                    wait ping
+                endif
+            endif
+        endif
+        # AUTO CREW HEAL AND SELF HEAL
+        if not hidden
+            if diffhits < 35
+                if not bandaging and findtype 3617 backpack
+                    if not gumpexists 1722920179
+                        say "[shiphotbars"
+                        wait ping
+                    endif
+                    if gumpexists 1722920179 and not bandaging
+                        gumpresponse 20 1722920179
+                        wait ping
+                    endif
+                    if gumpexists 1722920179 and not bandaging
+                        gumpresponse 21 1722920179
+                        wait ping
+                    endif
+                    if gumpexists 1722920179 and not bandaging
+                        gumpresponse 22 1722920179
+                        wait ping
+                    endif
+                    if gumpexists 1722920179 and not bandaging
+                        gumpresponse 23 1722920179
+                        wait ping
+                    endif
+                    if gumpexists 1722920179 and not bandaging
+                        gumpresponse 24 1722920179
+                        wait ping
+                    endif
+                    if gumpexists 1722920179 and not bandaging
+                        gumpresponse 25 1722920179
+                        wait ping
+                    endif
+                    if gumpexists 1722920179 and not bandaging
+                        gumpresponse 26 1722920179
+                        wait ping
+                    endif
+                endif
+            elseif diffhits > 35 and not hidden and not bandaging and findtype 3617 backpack
+                hotkey "Bandage Self"
+                wait ping
+            endif
+        endif
+        # AUTO HEAL POTION - NON-BLOCKING
+        if not hidden and not targetexists and not queued
+            if not cooldown "Heal Pot" and diffhits > 25 and findtype "Yellow Potion" self as healpot
+                dclick healpot
+                wait ping
+            endif
+        endif
+        # AUTO CURE POTION - NON-BLOCKING
+        if poisoned and not targetexists and not hidden and not queued
+            if findtype "Orange Potion" backpack as curepot
+                dclick curepot
+                wait ping
+            endif
+        endif
+    endif
+endwhile
+# CLEANUP AND RETURN TO MASTER BACKGROUND
+unsetvar shiprepairstarted
+unsetvar gunsfull
+unsetvar sailsfull
+unsetvar hullfull
+unsetvar checkrepair
+unsetvar repairpart
+unsetvar repairrequest
+unsetvar repairverify
+unsetvar repairexit
+if timerexists shipverifytimer
+    removetimer shipverifytimer
 endif
-say "[Repair" 45
-waitforgump 1271619955 500
-script 'Master Background'
+gumpclose 1271619955
+wait ping
+script "Master Background"
